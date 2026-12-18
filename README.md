@@ -38,13 +38,6 @@ individual search's elapsed time. A missing book prints `Not found` and its
 search time. Integer input is treated as an ID; any other text is treated as a
 title.
 
-Example CSV:
-
-```csv
-12,Math
-5,Physics
-9,English
-```
 
 Choosing `id` and querying `5` then `8` prints `Physics` then `Not found`.
 Choosing `title` and querying `Physics` prints ID `5` and its title.
