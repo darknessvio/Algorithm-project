@@ -1,5 +1,0 @@
-/home/omar/Documents/algoproject/build/CMakeFiles/cli.dir
-/home/omar/Documents/algoproject/build/CMakeFiles/tests.dir
-/home/omar/Documents/algoproject/build/CMakeFiles/test.dir
-/home/omar/Documents/algoproject/build/CMakeFiles/edit_cache.dir
-/home/omar/Documents/algoproject/build/CMakeFiles/rebuild_cache.dir

@@ -1,1 +1,0 @@
-/usr/bin/c++ -Wl,--dependency-file=CMakeFiles/benchmark.dir/link.d CMakeFiles/benchmark.dir/main_benchmark.cpp.o CMakeFiles/benchmark.dir/Benchmark.cpp.o CMakeFiles/benchmark.dir/BSTSearcher.cpp.o CMakeFiles/benchmark.dir/QuickSortSearcher.cpp.o CMakeFiles/benchmark.dir/SearchEngine.cpp.o CMakeFiles/benchmark.dir/DataLoader.cpp.o -o benchmark
