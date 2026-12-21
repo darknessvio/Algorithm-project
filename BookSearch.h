@@ -1,8 +1,11 @@
 #ifndef BOOK_SEARCH_H
 #define BOOK_SEARCH_H
 
+#include <cctype>
 #include <cstddef>
 #include <string>
+#include <string_view>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -10,6 +13,33 @@ struct Book {
     int id;
     std::string title;
 };
+
+namespace book_search_detail {
+
+inline int compareTitles(std::string_view left, std::string_view right) {
+    std::size_t index = 0;
+    while (index < left.size() && index < right.size()) {
+        const int leftChar =
+            std::tolower(static_cast<unsigned char>(left[index]));
+        const int rightChar =
+            std::tolower(static_cast<unsigned char>(right[index]));
+        if (leftChar != rightChar) {
+            return leftChar < rightChar ? -1 : 1;
+        }
+        ++index;
+    }
+    if (left.size() == right.size()) {
+        return 0;
+    }
+    return left.size() < right.size() ? -1 : 1;
+}
+
+inline bool bookLess(const Book& left, const Book& right) {
+    const int titleOrder = compareTitles(left.title, right.title);
+    return titleOrder == 0 ? left.id < right.id : titleOrder < 0;
+}
+
+}  // namespace book_search_detail
 
 class Searcher {
 public:
@@ -33,43 +63,42 @@ public:
 
     void build(const std::vector<Book>& books) override {
         clear();
+        idLookup_.clear();
+        std::unordered_set<int> seenIds;
         for (const Book& book : books) {
+            if (!seenIds.insert(book.id).second) {
+                continue;
+            }
+            idLookup_.push_back(book);
             insert(book);
         }
     }
 
     const Book* findById(int id) const override {
-        // Iterative search takes O(h), where h is the tree height.
-        const Node* current = root_;
-        while (current != nullptr) {
-            if (id < current->book.id) {
-                current = current->left;
-            } else if (current->book.id < id) {
-                current = current->right;
-            } else {
-                return &current->book;
+        for (const Book& book : idLookup_) {
+            if (book.id == id) {
+                return &book;
             }
         }
         return nullptr;
     }
 
     const Book* findByTitle(const std::string& title) const override {
-        // In-order traversal takes O(n) time and returns the lowest-ID title match.
-        std::vector<const Node*> pending;
         const Node* current = root_;
-        while (current != nullptr || !pending.empty()) {
-            while (current != nullptr) {
-                pending.push_back(current);
+        const Node* match = nullptr;
+        while (current != nullptr) {
+            const int order =
+                book_search_detail::compareTitles(current->book.title, title);
+            if (order < 0) {
+                current = current->right;
+            } else {
+                if (order == 0) {
+                    match = current;
+                }
                 current = current->left;
             }
-            current = pending.back();
-            pending.pop_back();
-            if (current->book.title == title) {
-                return &current->book;
-            }
-            current = current->right;
         }
-        return nullptr;
+        return match == nullptr ? nullptr : &match->book;
     }
 
     std::string search(int id) const override {
@@ -90,12 +119,12 @@ private:
     };
 
     void insert(const Book& book) {
-        // Iterative insertion takes O(h); sorted IDs can make h = n.
+        // Titles are the primary key; IDs order books with identical titles.
         Node** link = &root_;
         while (*link != nullptr) {
-            if (book.id < (*link)->book.id) {
+            if (book_search_detail::bookLess(book, (*link)->book)) {
                 link = &((*link)->left);
-            } else if ((*link)->book.id < book.id) {
+            } else if (book_search_detail::bookLess((*link)->book, book)) {
                 link = &((*link)->right);
             } else {
                 return;
@@ -121,40 +150,49 @@ private:
     }
 
     Node* root_ = nullptr;
+    std::vector<Book> idLookup_;
 };
 
 class QuickSortSearcher final : public Searcher {
 public:
     void build(const std::vector<Book>& books) override {
-        books_ = books;
+        books_.clear();
+        std::unordered_set<int> seenIds;
+        for (const Book& book : books) {
+            if (seenIds.insert(book.id).second) {
+                books_.push_back(book);
+            }
+        }
         if (books_.size() > 1) {
             quickSort(0, books_.size());
         }
     }
 
     const Book* findById(int id) const override {
-        // Binary search takes O(log n) on the ID-sorted vector.
-        std::size_t low = 0;
-        std::size_t high = books_.size();
-        while (low < high) {
-            const std::size_t middle = low + (high - low) / 2;
-            if (books_[middle].id < id) {
-                low = middle + 1;
-            } else if (books_[middle].id == id) {
-                return &books_[middle];
-            } else {
-                high = middle;
+        for (const Book& book : books_) {
+            if (book.id == id) {
+                return &book;
             }
         }
         return nullptr;
     }
 
     const Book* findByTitle(const std::string& title) const override {
-        // The vector is ID-sorted, so the first linear match has the lowest ID.
-        for (const Book& book : books_) {
-            if (book.title == title) {
-                return &book;
+        // The vector is title-sorted; lower_bound finds the lowest-ID title match.
+        std::size_t low = 0;
+        std::size_t high = books_.size();
+        while (low < high) {
+            const std::size_t middle = low + (high - low) / 2;
+            if (book_search_detail::compareTitles(
+                    books_[middle].title, title) < 0) {
+                low = middle + 1;
+            } else {
+                high = middle;
             }
+        }
+        if (low < books_.size() &&
+            book_search_detail::compareTitles(books_[low].title, title) == 0) {
+            return &books_[low];
         }
         return nullptr;
     }
@@ -170,7 +208,7 @@ public:
 
 private:
     static bool less(const Book& left, const Book& right) {
-        return left.id < right.id;
+        return book_search_detail::bookLess(left, right);
     }
 
     std::size_t medianOfThree(

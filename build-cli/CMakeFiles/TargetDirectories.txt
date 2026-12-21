@@ -1,0 +1,5 @@
+/home/omar/Documents/Algorithm-project/build-cli/CMakeFiles/cli.dir
+/home/omar/Documents/Algorithm-project/build-cli/CMakeFiles/tests.dir
+/home/omar/Documents/Algorithm-project/build-cli/CMakeFiles/test.dir
+/home/omar/Documents/Algorithm-project/build-cli/CMakeFiles/edit_cache.dir
+/home/omar/Documents/Algorithm-project/build-cli/CMakeFiles/rebuild_cache.dir

@@ -65,6 +65,8 @@ void testTitleSearch() {
     const Book* quickSortMatch = quickSort.findByTitle("Shared title");
     assert(bstMatch != nullptr && bstMatch->id == -3);
     assert(quickSortMatch != nullptr && quickSortMatch->id == -3);
+    assert(bst.findByTitle("SHARED TITLE")->id == -3);
+    assert(quickSort.findByTitle("SHARED TITLE")->id == -3);
 
     assert(bst.findByTitle("Physics")->id == 5);
     assert(quickSort.findByTitle("Physics")->id == 5);
@@ -72,6 +74,32 @@ void testTitleSearch() {
     assert(quickSort.findByTitle("") != nullptr && quickSort.findByTitle("")->id == 0);
     assert(bst.findByTitle("Missing") == nullptr);
     assert(quickSort.findByTitle("Missing") == nullptr);
+}
+
+void testAlphabeticalTitleOrderingAndIdLookup() {
+    const std::vector<Book> books{
+        {50, "Math"},
+        {20, "Physics"},
+        {70, "English"},
+        {10, "Computer Science"},
+        {30, "World History"},
+        {60, "Biology"},
+        {40, "ENGLISH"},
+        {50, "Duplicate ID"}};
+    BSTSearcher bst;
+    QuickSortSearcher quickSort;
+    bst.build(books);
+    quickSort.build(books);
+
+    for (const Searcher* searcher : {
+             static_cast<const Searcher*>(&bst),
+             static_cast<const Searcher*>(&quickSort)}) {
+        assert(searcher->findByTitle("math")->id == 50);
+        assert(searcher->findByTitle("PHYSICS")->id == 20);
+        assert(searcher->findByTitle("english")->id == 40);
+        assert(searcher->findByTitle("missing") == nullptr);
+        assert(searcher->findById(50)->title == "Math");
+    }
 }
 
 void testQuickSortCutoffAndOrder() {
@@ -135,6 +163,7 @@ int main() {
     testEmptySingleAndRepeatedQueries();
     testExampleAndIDBoundaries();
     testTitleSearch();
+    testAlphabeticalTitleOrderingAndIdLookup();
     testQuickSortCutoffAndOrder();
     testLongSortedBST();
     testShuffledCatalogue();

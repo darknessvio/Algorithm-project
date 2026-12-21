@@ -24,6 +24,41 @@ std::string_view trim(std::string_view text) {
     return text;
 }
 
+bool parseInteger(std::string_view text, int& value) {
+    if (text.empty()) {
+        return false;
+    }
+    const auto parsed = std::from_chars(text.data(), text.data() + text.size(), value);
+    return parsed.ec == std::errc{} && parsed.ptr == text.data() + text.size();
+}
+
+const Book* findMatch(const Searcher& searcher, std::string_view query) {
+    int id = 0;
+    if (parseInteger(query, id)) {
+        return searcher.findById(id);
+    }
+
+    if (const Book* match = searcher.findByTitle(std::string(query))) {
+        return match;
+    }
+
+    const std::size_t separator = query.find_last_of(" \t");
+    if (separator == std::string_view::npos) {
+        return nullptr;
+    }
+
+    const std::string_view title = trim(query.substr(0, separator));
+    const std::string_view idText = trim(query.substr(separator + 1));
+    if (title.empty() || !parseInteger(idText, id)) {
+        return nullptr;
+    }
+
+    if (const Book* match = searcher.findByTitle(std::string(title))) {
+        return match;
+    }
+    return searcher.findById(id);
+}
+
 bool loadBooks(const std::string& path, std::vector<Book>& books) {
     std::ifstream input(path);
     if (!input) {
@@ -112,7 +147,7 @@ int main() {
               << searcher->name() << ".\n"
               << std::fixed << std::setprecision(6)
               << "Preprocessing time: " << buildMs << " ms\n"
-              << "Enter an ID or title per line; enter q to finish.\n";
+              << "Enter an ID, title, or title followed by an ID; enter q to finish.\n";
 
     double queryMs = 0.0;
     std::string query;
@@ -122,17 +157,8 @@ int main() {
             break;
         }
 
-        int id = 0;
-        const auto parsed =
-            std::from_chars(queryText.data(), queryText.data() + queryText.size(), id);
-        const bool isId = !queryText.empty() && parsed.ec == std::errc{} &&
-            parsed.ptr == queryText.data() + queryText.size();
-        const std::string titleQuery = isId ? std::string{} : std::string(queryText);
-
         const auto queryStart = Clock::now();
-        const Book* match = isId
-            ? searcher->findById(id)
-            : searcher->findByTitle(titleQuery);
+        const Book* match = findMatch(*searcher, queryText);
         const auto queryEnd = Clock::now();
         const double thisQueryMs =
             std::chrono::duration<double, std::milli>(queryEnd - queryStart).count();
